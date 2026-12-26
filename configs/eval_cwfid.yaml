@@ -1,0 +1,3 @@
+dataset: cwfid
+data_root: data/cwfid
+split_file: splits/cwfid.json

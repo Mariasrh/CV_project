@@ -1,0 +1,112 @@
+"""Chargement des images et des masques (3 classes : 0 sol, 1 culture, 2 adventice).
+
+Arborescence attendue (voir README) :
+    sugarbeets/images/rgb/<id>.png, sugarbeets/images/nir/<id>.png, sugarbeets/masks/<id>.png
+    cwfid/images/<id>.png (canaux R, NIR, R), cwfid/masks/<id>.png
+
+Option `channels` :
+    rgb  -> R, G, B         (3 canaux)
+    rgbn -> R, G, B, NIR    (4 canaux, module A de l'ablation)
+    rnr  -> R, NIR, R       (3 canaux, comme CWFID, pour la généralisation)
+"""
+import json
+from pathlib import Path
+
+import albumentations as A
+import cv2
+import numpy as np
+import torch
+from torch.utils.data import Dataset
+
+IMAGENET_MEAN = [0.485, 0.456, 0.406]
+IMAGENET_STD = [0.229, 0.224, 0.225]
+
+
+def num_channels(channels: str) -> int:
+    return {"rgb": 3, "rgbn": 4, "rnr": 3}[channels]
+
+
+def _read(path: Path, flags=cv2.IMREAD_UNCHANGED) -> np.ndarray:
+    img = cv2.imread(str(path), flags)
+    if img is None:
+        raise FileNotFoundError(path)
+    return img
+
+
+def load_sample(root: Path, dataset: str, sample_id: str, channels: str):
+    """Renvoie (image HxWxC float32 dans [0, 1], masque HxW uint8)."""
+    root = Path(root)
+    if dataset == "cwfid":
+        img = _read(root / "images" / f"{sample_id}.png", cv2.IMREAD_COLOR)[:, :, ::-1]  # -> R, NIR, R
+        if channels != "rnr":
+            raise ValueError("CWFID ne contient que R et NIR : utiliser channels: rnr")
+        x = img.astype(np.float32) / 255.0
+    else:  # sugarbeets
+        rgb = _read(root / "images" / "rgb" / f"{sample_id}.png", cv2.IMREAD_COLOR)[:, :, ::-1]
+        r, g, b = [rgb[:, :, i].astype(np.float32) / 255.0 for i in range(3)]
+        if channels == "rgb":
+            x = np.stack([r, g, b], axis=-1)
+        else:
+            nir = _read(root / "images" / "nir" / f"{sample_id}.png", cv2.IMREAD_GRAYSCALE).astype(np.float32) / 255.0
+            x = np.stack([r, g, b, nir], -1) if channels == "rgbn" else np.stack([r, nir, r], -1)
+    mask = _read(root / "masks" / f"{sample_id}.png", cv2.IMREAD_GRAYSCALE).astype(np.uint8)
+    return x, mask
+
+
+def normalize(x: np.ndarray, channels: str, nir_stats=(0.5, 0.25)) -> np.ndarray:
+    """Moyenne / écart-type ImageNet pour R, G, B ; statistiques du train pour NIR."""
+    m_nir, s_nir = nir_stats
+    if channels == "rgb":
+        mean, std = IMAGENET_MEAN, IMAGENET_STD
+    elif channels == "rgbn":
+        mean, std = IMAGENET_MEAN + [m_nir], IMAGENET_STD + [s_nir]
+    else:  # rnr
+        mean, std = [IMAGENET_MEAN[0], m_nir, IMAGENET_MEAN[0]], [IMAGENET_STD[0], s_nir, IMAGENET_STD[0]]
+    return (x - np.array(mean, np.float32)) / np.array(std, np.float32)
+
+
+def train_transforms(tile: int) -> A.Compose:
+    """Augmentation appliquée UNIQUEMENT à l'entraînement."""
+    return A.Compose([
+        A.PadIfNeeded(tile, tile, border_mode=cv2.BORDER_REFLECT_101),
+        A.RandomCrop(tile, tile),
+        A.HorizontalFlip(p=0.5),
+        A.VerticalFlip(p=0.5),
+        A.RandomRotate90(p=0.5),
+        A.Affine(scale=(0.9, 1.1), translate_percent=0.05, rotate=(-10, 10), p=0.3),
+        A.RandomBrightnessContrast(0.2, 0.2, p=0.5),
+    ])
+
+
+def no_aug_transforms(tile: int) -> A.Compose:
+    """Variante sans augmentation (expérience E6) : seulement le recadrage."""
+    return A.Compose([A.PadIfNeeded(tile, tile, border_mode=cv2.BORDER_REFLECT_101), A.RandomCrop(tile, tile)])
+
+
+class SegDataset(Dataset):
+    """`split` : 'train', 'val' ou 'test', lu dans le fichier splits/*.json commun."""
+
+    def __init__(self, root, dataset, split_file, split, channels="rgb", tile=512,
+                 augment=True, nir_stats=(0.5, 0.25), scale=1.0):
+        with open(split_file, "r", encoding="utf-8") as f:
+            self.ids = json.load(f)[split]
+        self.root, self.dataset, self.channels = Path(root), dataset, channels
+        self.split, self.nir_stats, self.scale = split, nir_stats, scale
+        self.tf = (train_transforms(tile) if augment else no_aug_transforms(tile)) if split == "train" else None
+
+    def __len__(self):
+        return len(self.ids)
+
+    def __getitem__(self, i):
+        sid = self.ids[i]
+        x, y = load_sample(self.root, self.dataset, sid, self.channels)
+        if self.scale != 1.0:  # expérience E7 : basse résolution
+            h, w = y.shape
+            size = (int(w * self.scale), int(h * self.scale))
+            x = cv2.resize(x, size, interpolation=cv2.INTER_AREA)
+            y = cv2.resize(y, size, interpolation=cv2.INTER_NEAREST)
+        if self.tf is not None:
+            out = self.tf(image=x, mask=y)
+            x, y = out["image"], out["mask"]
+        x = normalize(x, self.channels, self.nir_stats)
+        return torch.from_numpy(x.transpose(2, 0, 1).copy()), torch.from_numpy(y.astype(np.int64)), sid

@@ -221,3 +221,14 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- Projet CV ---
+data/*
+!data/.gitkeep
+results/**/*.pt
+*.pth
+*.ckpt
+__pycache__/
+.ipynb_checkpoints/
+wandb/
+.DS_Store
