@@ -7,11 +7,11 @@ Comparaison de **U-Net**, **DeepLabV3+** et **SegFormer**, avec 3 graines par mo
 
 | Membre | Rôle | Dossiers / fichiers principaux |
 |---|---|---|
-| [Nom 1] | Données : téléchargement, masques 3 classes, découpage, augmentation, statistiques | `src/datasets.py`, `scripts/make_splits.py`, `scripts/class_stats.py` |
-| [Nom 2] | U-Net + contribution (NIR + perte pondérée), ablation | `configs/unet_*.yaml` |
-| [Nom 3] | DeepLabV3+ + robustesse | `configs/deeplab_*.yaml`, `scripts/robustness.py` |
-| [Nom 4] | SegFormer + XAI | `configs/segformer_*.yaml`, `scripts/xai.py` |
-| [Nom 5] | Évaluation, temps d'inférence, généralisation CWFID, GitHub, rapport | `src/evaluate.py`, `src/metrics.py` |
+| 1 | Données : téléchargement, masques 3 classes, découpage, augmentation, statistiques | `src/datasets.py`, `scripts/make_splits.py`, `scripts/class_stats.py` |
+| 2 | U-Net + contribution (NIR + perte pondérée), ablation | `configs/unet_*.yaml` |
+| 3 | DeepLabV3+ + robustesse | `configs/deeplab_*.yaml`, `scripts/robustness.py` |
+| 4 | SegFormer + XAI | `configs/segformer_*.yaml`, `scripts/xai.py` |
+| 5 | Évaluation, temps d'inférence, généralisation CWFID, GitHub, rapport | `src/evaluate.py`, `src/metrics.py` |
 
 ## Installation
 
