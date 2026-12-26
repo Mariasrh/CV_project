@@ -1,4 +1,4 @@
-"""Construction des trois modèles comparés."""
+"""Construction des modèles de segmentation sémantique (YOLO11-seg a son propre pipeline : src/yolo_*.py)."""
 import segmentation_models_pytorch as smp
 import torch.nn as nn
 import torch.nn.functional as F
@@ -30,6 +30,9 @@ def build_model(name: str, in_channels: int, num_classes: int = 3, encoder: str 
     if name == "unet":
         return smp.Unet(encoder or "resnet34", encoder_weights=weights,
                         in_channels=in_channels, classes=num_classes)
+    if name == "unetplusplus":
+        return smp.UnetPlusPlus(encoder or "resnet34", encoder_weights=weights,
+                                in_channels=in_channels, classes=num_classes)
     if name == "deeplabv3plus":
         return smp.DeepLabV3Plus(encoder or "resnet50", encoder_weights=weights,
                                  in_channels=in_channels, classes=num_classes)

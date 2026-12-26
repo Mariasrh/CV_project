@@ -1,0 +1,28 @@
+name: sugarbeets_yolo11seg_rgb
+num_classes: 3
+batch_size: 8
+epochs: 60
+lr: 0.0003
+weight_decay: 0.0001
+patience: 10
+loss: ce_dice
+augment: true
+workers: 2
+nir_stats:
+- 0.5
+- 0.25
+results_dir: results
+dataset: sugarbeets
+data_root: data/sugarbeets
+split_file: splits/sugarbeets.json
+tile: 512
+stride: 384
+class_freq:
+- 0.95
+- 0.04
+- 0.01
+model: yolo11seg
+yolo_weights: yolo11n-seg.pt
+yolo_data: data/yolo_sugarbeets_rgb/data.yaml
+channels: rgb
+imgsz: 1024

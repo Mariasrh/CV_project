@@ -1,0 +1,26 @@
+name: weedmap_deeplab_ms
+num_classes: 3
+batch_size: 8
+epochs: 60
+lr: 0.0003
+weight_decay: 0.0001
+patience: 10
+loss: ce_dice
+augment: true
+workers: 2
+nir_stats:
+- 0.5
+- 0.25
+results_dir: results
+dataset: weedmap
+data_root: data/weedmap
+split_file: splits/weedmap.json
+tile: 384
+stride: 288
+class_freq:
+- 0.93
+- 0.05
+- 0.02
+model: deeplabv3plus
+encoder: resnet50
+channels: ms

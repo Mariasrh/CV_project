@@ -2,11 +2,13 @@
 
 Sugar Beets : découpage PAR JOURNÉE d'enregistrement (la date est lue dans le nom de fichier,
     ex. bonirob_2016-05-23-10-37-10_0_frame131 -> 2016-05-23), ~70/15/15 en nombre d'images.
+WeedMap : découpage PAR CARTE, comme Sa et al. 2018 : train = 000, 001, 002 ; val = 004 ; test = 003.
 CWFID : fichier officiel train_test_split.yaml ; l'image 28, présente dans train ET test,
     est retirée du test. 15 % du train sert de validation.
 
     python scripts/make_splits.py --dataset sugarbeets --root data/sugarbeets --out splits/sugarbeets.json
     python scripts/make_splits.py --dataset cwfid --root data/cwfid --out splits/cwfid.json
+    python scripts/make_splits.py --dataset weedmap --root data/weedmap --out splits/weedmap.json
 """
 import argparse
 import json
@@ -49,14 +51,21 @@ def cwfid_split(root: Path, val_ratio=0.15, seed=0) -> dict:
     return {"train": train, "val": val, "test": test, "removed_from_test": removed}
 
 
+def weedmap_split(root: Path, train=("000", "001", "002"), val=("004",), test=("003",)) -> dict:
+    ids = sorted(p.stem for p in (root / "masks").glob("*.png"))
+    pick = lambda maps: [i for i in ids if i.split("_")[0] in maps]
+    return {"train": pick(train), "val": pick(val), "test": pick(test),
+            "maps": {"train": list(train), "val": list(val), "test": list(test)}}
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--dataset", choices=["sugarbeets", "cwfid"], required=True)
+    ap.add_argument("--dataset", choices=["sugarbeets", "cwfid", "weedmap"], required=True)
     ap.add_argument("--root", required=True)
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
     root = Path(args.root)
-    split = sugarbeets_split(root) if args.dataset == "sugarbeets" else cwfid_split(root)
+    split = {"sugarbeets": sugarbeets_split, "cwfid": cwfid_split, "weedmap": weedmap_split}[args.dataset](root)
     # Vérification : aucun identifiant dans deux ensembles
     sets = {k: set(split[k]) for k in ("train", "val", "test")}
     assert not (sets["train"] & sets["val"] or sets["train"] & sets["test"] or sets["val"] & sets["test"]), "fuite entre ensembles"

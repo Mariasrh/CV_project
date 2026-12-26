@@ -1,0 +1,26 @@
+name: cwfid_segformer
+num_classes: 3
+batch_size: 8
+epochs: 60
+lr: 0.0003
+weight_decay: 0.0001
+patience: 10
+loss: ce_dice
+augment: true
+workers: 2
+nir_stats:
+- 0.5
+- 0.25
+results_dir: results
+dataset: cwfid
+data_root: data/cwfid
+split_file: splits/cwfid.json
+tile: 512
+stride: 384
+channels: rnr
+class_freq:
+- 0.9
+- 0.03
+- 0.07
+model: segformer
+encoder: b0

@@ -12,3 +12,4 @@ matplotlib
 scikit-learn
 imagehash
 grad-cam>=1.5
+ultralytics>=8.3

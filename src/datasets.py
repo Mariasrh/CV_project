@@ -3,11 +3,13 @@
 Arborescence attendue (voir README) :
     sugarbeets/images/rgb/<id>.png, sugarbeets/images/nir/<id>.png, sugarbeets/masks/<id>.png
     cwfid/images/<id>.png (canaux R, NIR, R), cwfid/masks/<id>.png
+    weedmap/images/{rgb,nir,re}/<id>.png, weedmap/masks/<id>.png   (id = <carte>_<tuile>, ex. 000_frame0001)
 
 Option `channels` :
     rgb  -> R, G, B         (3 canaux)
     rgbn -> R, G, B, NIR    (4 canaux, module A de l'ablation)
     rnr  -> R, NIR, R       (3 canaux, comme CWFID, pour la généralisation)
+    ms   -> R, G, B, NIR, RE (5 canaux, WeedMap multispectral)
 """
 import json
 from pathlib import Path
@@ -23,7 +25,7 @@ IMAGENET_STD = [0.229, 0.224, 0.225]
 
 
 def num_channels(channels: str) -> int:
-    return {"rgb": 3, "rgbn": 4, "rnr": 3}[channels]
+    return {"rgb": 3, "rgbn": 4, "rnr": 3, "ms": 5}[channels]
 
 
 def _read(path: Path, flags=cv2.IMREAD_UNCHANGED) -> np.ndarray:
@@ -41,22 +43,29 @@ def load_sample(root: Path, dataset: str, sample_id: str, channels: str):
         if channels != "rnr":
             raise ValueError("CWFID ne contient que R et NIR : utiliser channels: rnr")
         x = img.astype(np.float32) / 255.0
-    else:  # sugarbeets
+    else:  # sugarbeets ou weedmap (même arborescence images/rgb, images/nir)
         rgb = _read(root / "images" / "rgb" / f"{sample_id}.png", cv2.IMREAD_COLOR)[:, :, ::-1]
         r, g, b = [rgb[:, :, i].astype(np.float32) / 255.0 for i in range(3)]
+        band = lambda n: _read(root / "images" / n / f"{sample_id}.png", cv2.IMREAD_GRAYSCALE).astype(np.float32) / 255.0
         if channels == "rgb":
             x = np.stack([r, g, b], axis=-1)
-        else:
-            nir = _read(root / "images" / "nir" / f"{sample_id}.png", cv2.IMREAD_GRAYSCALE).astype(np.float32) / 255.0
-            x = np.stack([r, g, b, nir], -1) if channels == "rgbn" else np.stack([r, nir, r], -1)
+        elif channels == "rgbn":
+            x = np.stack([r, g, b, band("nir")], -1)
+        elif channels == "rnr":
+            nir = band("nir")
+            x = np.stack([r, nir, r], -1)
+        else:  # ms (WeedMap RedEdge-M)
+            x = np.stack([r, g, b, band("nir"), band("re")], -1)
     mask = _read(root / "masks" / f"{sample_id}.png", cv2.IMREAD_GRAYSCALE).astype(np.uint8)
     return x, mask
 
 
 def normalize(x: np.ndarray, channels: str, nir_stats=(0.5, 0.25)) -> np.ndarray:
-    """Moyenne / écart-type ImageNet pour R, G, B ; statistiques du train pour NIR."""
+    """Moyenne / écart-type ImageNet pour R, G, B ; statistiques du train pour NIR (et RE)."""
     m_nir, s_nir = nir_stats
-    if channels == "rgb":
+    if channels == "ms":
+        mean, std = IMAGENET_MEAN + [m_nir, m_nir], IMAGENET_STD + [s_nir, s_nir]
+    elif channels == "rgb":
         mean, std = IMAGENET_MEAN, IMAGENET_STD
     elif channels == "rgbn":
         mean, std = IMAGENET_MEAN + [m_nir], IMAGENET_STD + [s_nir]
