@@ -1,6 +1,6 @@
 """Entraînement de YOLO11-seg (Ultralytics) pour une graine.
 
-    python -m src.yolo_train --config configs/sugarbeets/yolo11seg_rgb.yaml --seed 17
+    python -m src.yolo_train --config configs/sugarbeets/yolo11seg_rnr.yaml --seed 17
 
 Prérequis : python scripts/masks_to_yolo.py ... (crée data.yaml à partir du MÊME splits.json).
 Ultralytics choisit best.pt sur la VALIDATION (mAP des masques) et écrit results.csv par époque.

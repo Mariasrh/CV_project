@@ -1,0 +1,24 @@
+# Suivi des exigences du guide
+
+« Prêt » = le code existe et a été testé sur des données factices ; le résultat dépend du lancement des notebooks.
+
+| Partie du guide | Exigence | Où | État |
+|---|---|---|---|
+| 1. Données | Images brutes + annotations, avant / après augmentation | `scripts/data_figures.py` → `figures/donnees/` | Prêt |
+| | Tableau et barres des classes par ensemble | `scripts/class_stats.py` → `results/class_stats_*/` | Prêt (nombre d'objets annotés : à ajouter) |
+| | Découpage sans fuite, identifiants enregistrés | `scripts/make_splits.py` → `splits/` | Prêt |
+| 2. Modèles | Schémas et théorie de chaque modèle | Rapport | À rédiger |
+| | Hyperparamètres et leur justification | `configs/`, `results/*/config.yaml` | À rédiger |
+| | Perte et métrique (train / validation), taux d'apprentissage, époque retenue | `figures/*/courbes_*.png` | Prêt |
+| | 3 graines, scores individuels, moyenne ± écart-type | `per_seed.csv`, `summary.csv` | Prêt, commencer par la graine 17 |
+| 3. XAI | Grad-CAM + métriques (localisation, fidélité) | `scripts/xai.py` → `figures/xai/` | Prêt (hors YOLO) |
+| 4. Évaluation | IoU, Dice, précision, rappel, F1, temps, mémoire | `metrics_*.json`, `summary.csv` | Prêt |
+| | Matrices de confusion, IoU par classe, faux positifs / négatifs, bons et mauvais cas | `scripts/make_figures.py` | Prêt |
+| | **Généralisation A → B sans réentraînement** | `scripts/generalisation.py` → `figures/generalisation/` | Prêt |
+| | Robustesse (bruit, flou) | — | Optionnel, à écrire |
+| 5. Comparaison | Entre modèles : performance et temps | `figures/*/miou_vs_temps.png` | Prêt |
+| | Ablation : référence, + A, + B, + A et B | `configs/ablation/` | Prêt |
+| | État de l'art (You 2020, Celikkan 2023, Sa 2018, Amato 2026) | Rapport | À rédiger avec les différences de protocole |
+| | Petits / grands objets, scènes simples / complexes | — | À écrire après les entraînements |
+| 6. et 7. | Discussion et conclusion | Rapport | Après les résultats |
+| 8. et 9. | Références, versions, commandes, contributions, reproduction par un autre membre | `README.md`, rapport | À compléter |

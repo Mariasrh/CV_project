@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Entraîne puis évalue un modèle avec les graines communes de l'équipe.
-#   bash scripts/run_seeds.sh configs/sugarbeets/unet_rgb.yaml
-#   SEEDS="17 42 73 101 137" bash scripts/run_seeds.sh configs/cwfid/segformer.yaml
+#   bash scripts/run_seeds.sh configs/sugarbeets/unet_rnr.yaml
+#   SEEDS="17 42 73 101 137" bash scripts/run_seeds.sh configs/weedmap/segformer_rnr.yaml
 set -euo pipefail
 CONFIG="$1"
 SEEDS="${SEEDS:-17 42 73}"

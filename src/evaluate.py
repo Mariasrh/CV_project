@@ -1,8 +1,8 @@
 """Évaluation finale sur le TEST avec les poids choisis sur la validation.
 
-    python -m src.evaluate --config configs/unet_rgb.yaml --seed 17
+    python -m src.evaluate --config configs/sugarbeets/unet_rnr.yaml --seed 17
     # Généralisation (E4) : mêmes poids, autre dataset, sans réentraînement
-    python -m src.evaluate --config configs/unet_rnr.yaml --seed 17 --eval-config configs/eval_cwfid.yaml
+    python -m src.evaluate --config configs/sugarbeets/unet_rnr.yaml --seed 17 --eval-config configs/test_cwfid.yaml
 
 Écrit metrics_<dataset>.json, confusion_<dataset>.csv, predictions_<dataset>/ (un masque par image)
 et le temps d'inférence (ms par tuile) et la mémoire GPU maximale.

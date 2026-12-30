@@ -1,6 +1,6 @@
 """Entraînement d'un modèle pour une graine.
 
-    python -m src.train --config configs/unet_rgb.yaml --seed 17
+    python -m src.train --config configs/sugarbeets/unet_rnr.yaml --seed 17
 
 Écrit dans results/<name>/seed<seed>/ : config.yaml, history.csv (une ligne par époque),
 best.pt (meilleur mIoU de VALIDATION), train_time.txt.
@@ -22,16 +22,17 @@ from .models import build_model, count_params
 from .utils import load_config, run_dir, save_config, set_seed
 
 
-def evaluate_loader(model, loader, device, cfg) -> dict:
+def evaluate_loader(model, loader, device, cfg, criterion) -> dict:
     """mIoU et perte sur images entières (fenêtre glissante)."""
     model.eval()
-    cm = ConfusionMatrix(cfg.get("num_classes", 3))
+    cm, losses = ConfusionMatrix(cfg.get("num_classes", 3)), []
     for x, y, _ in loader:
         x = x.to(device)
         with torch.autocast(device_type=device.type, enabled=device.type == "cuda"):
             logits = sliding_window(model, x, cfg.get("num_classes", 3), cfg["tile"], cfg["stride"])
+        losses.append(criterion(logits.float(), y.to(device)).item())
         cm.update(logits.argmax(1).cpu().numpy().ravel(), y.numpy().ravel())
-    return cm.scores()
+    return {"loss": float(np.nanmean(losses)), **cm.scores()}
 
 
 def main():
@@ -69,7 +70,7 @@ def main():
                                                 pct_start=max(0.1, 2 / (cfg["epochs"] * len(train_dl))))  # 10 % d'échauffement
     scaler = torch.cuda.amp.GradScaler(enabled=device.type == "cuda")
 
-    fields = ["epoch", "lr", "train_loss", "val_mIoU"] + [f"val_IoU_{c}" for c in CLASSES]
+    fields = ["epoch", "lr", "train_loss", "val_loss", "train_mIoU", "val_mIoU"] + [f"val_IoU_{c}" for c in CLASSES]
     best, best_epoch, patience = -1.0, -1, cfg.get("patience", 10)
     t0 = time.time()
     with open(out / "history.csv", "w", newline="") as f:
@@ -77,19 +78,22 @@ def main():
         writer.writeheader()
         for epoch in range(1, cfg["epochs"] + 1):
             model.train()
-            losses = []
+            losses, train_cm = [], ConfusionMatrix(cfg.get("num_classes", 3))
             for x, y, _ in tqdm(train_dl, desc=f"epoch {epoch}", leave=False):
                 x, y = x.to(device), y.to(device)
                 opt.zero_grad(set_to_none=True)
                 with torch.autocast(device_type=device.type, enabled=device.type == "cuda"):
-                    loss = criterion(model(x), y)
+                    logits = model(x)
+                    loss = criterion(logits, y)
                 scaler.scale(loss).backward()
                 scaler.step(opt)
                 scaler.update()
                 sched.step()
                 losses.append(loss.item())
-            val = evaluate_loader(model, val_dl, device, cfg)
+                train_cm.update(logits.argmax(1).cpu().numpy().ravel(), y.cpu().numpy().ravel())  # sur les tuiles augmentées
+            val = evaluate_loader(model, val_dl, device, cfg, criterion)
             row = {"epoch": epoch, "lr": sched.get_last_lr()[0], "train_loss": float(np.mean(losses)),
+                   "val_loss": val["loss"], "train_mIoU": train_cm.scores()["mIoU"],
                    "val_mIoU": val["mIoU"], **{f"val_IoU_{c}": val[f"IoU_{c}"] for c in CLASSES}}
             writer.writerow(row)
             f.flush()

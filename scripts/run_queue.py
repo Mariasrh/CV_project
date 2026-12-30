@@ -4,7 +4,7 @@ Après chaque expérience, results/<nom>/seed<graine>/ (poids compris) est copi�
 exemple). Si la session est coupée, relancer la même commande : ce qui est déjà sauvegardé est sauté.
 
     python scripts/run_queue.py --save /content/drive/MyDrive/CV_project --seeds 17 --epochs 25 \
-        configs/sugarbeets/unet_rgb.yaml configs/sugarbeets/yolo11seg_rgb.yaml
+        configs/sugarbeets/unet_rnr.yaml configs/sugarbeets/yolo11seg_rnr.yaml
 
 --epochs, --patience et --val-images remplacent les valeurs des configs ; --class-stats lit les fréquences des
 classes du train (perte pondérée). La config réellement utilisée est enregistrée dans results/.../config.yaml.

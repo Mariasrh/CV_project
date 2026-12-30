@@ -41,33 +41,57 @@ def main():
         raise SystemExit("Aucun résultat trouvé.")
     df = pd.DataFrame(rows)
     df.to_csv(out / "per_seed.csv", index=False)
-    cols = ["mIoU", "mDice"] + [f"IoU_{c}" for c in CLASSES] + [f"F1_{c}" for c in CLASSES] + ["inference_ms_per_tile"]
+    cols = ["mIoU", "mDice"] + [f"IoU_{c}" for c in CLASSES] + [f"F1_{c}" for c in CLASSES] + [f"precision_{c}" for c in CLASSES] + [f"recall_{c}" for c in CLASSES] + ["inference_ms_per_tile", "peak_gpu_mem_MB"]
+    df[cols] = df[cols].astype(float)
     summ = df.groupby("modèle")[cols].agg(["mean", "std"]).round(4)
-    summ["graines"] = df.groupby("modèle").size()
-    summ["paramètres"] = df.groupby("modèle")["params"].first()
+    summ[("graines", "")] = df.groupby("modèle").size()
+    summ[("paramètres", "")] = df.groupby("modèle")["params"].first()
     summ.to_csv(out / "summary.csv")
     print(summ[["mIoU", "graines"]])
     models = list(summ.index)
 
-    # 1. Courbes d'apprentissage (moyenne ± écart-type sur les graines)
-    fig, ax = plt.subplots(1, 2, figsize=(12, 4))
-    for model in models:
-        hs = [pd.read_csv(r / "history.csv") for r in runs[model]]
-        key = "val_mIoU" if "val_mIoU" in hs[0] else None
-        if key is None:  # YOLO : colonnes Ultralytics
+    # 1. Courbes d'apprentissage : une ligne par modèle (perte, mIoU, taux d'apprentissage)
+    semantic = [m for m in models if (runs[m][0] / "history.csv").exists()
+                and "val_mIoU" in pd.read_csv(runs[m][0] / "history.csv").columns]
+    if semantic:
+        fig, axes = plt.subplots(len(semantic), 3, figsize=(15, 3.6 * len(semantic)), squeeze=False)
+        for ax, model in zip(axes, semantic):
+            hs = [pd.read_csv(r / "history.csv") for r in runs[model]]
+            n = min(map(len, hs))  # époques communes à toutes les graines
+            for axis, cols in ((ax[0], ("train_loss", "val_loss")), (ax[1], ("train_mIoU", "val_mIoU")), (ax[2], ("lr",))):
+                for col, color in zip(cols, ("tab:blue", "tab:orange")):
+                    for h in hs:
+                        axis.plot(h["epoch"], h[col], color=color, alpha=0.25, lw=0.8)
+                    v = np.stack([h[col].values[:n] for h in hs])
+                    e = np.arange(1, n + 1)
+                    axis.plot(e, v.mean(0), color=color, label={"t": "entraînement", "v": "validation", "l": "taux"}[col[0]])
+                    axis.fill_between(e, v.mean(0) - v.std(0), v.mean(0) + v.std(0), color=color, alpha=0.2)
+                for h in hs:  # époque retenue sur la validation
+                    axis.axvline(h.loc[h["val_mIoU"].idxmax(), "epoch"], color="gray", ls=":", lw=1)
+                axis.set_xlabel("Époque")
+            ax[0].set(ylabel="Perte", title=f"{model} : perte")
+            ax[1].set(ylabel="mIoU", title=f"{model} : mIoU", ylim=(0, 1))
+            ax[2].set(ylabel="Taux d'apprentissage", title=f"{model} : taux d'apprentissage")
+            ax[1].legend()
+        fig.suptitle("Trait = moyenne des graines, bande = ± écart-type, pointillés = époque retenue")
+        plt.tight_layout()
+        plt.savefig(out / "courbes_apprentissage.png", dpi=200)
+        plt.close()
+    for model in models:  # YOLO : pertes et métrique propres à Ultralytics
+        hs = [pd.read_csv(r / "history.csv").rename(columns=str.strip) for r in runs[model] if (r / "history.csv").exists()]
+        if not hs or "train/seg_loss" not in hs[0]:
             continue
-        n = min(len(h) for h in hs)
-        for col, axis in (("train_loss", ax[0]), (key, ax[1])):
-            v = np.stack([h[col].values[:n] for h in hs])
-            x = np.arange(1, n + 1)
-            axis.plot(x, v.mean(0), label=model)
-            axis.fill_between(x, v.mean(0) - v.std(0), v.mean(0) + v.std(0), alpha=0.2)
-    ax[0].set(xlabel="Époque", ylabel="Perte d'entraînement", title="Perte (moyenne ± écart-type)")
-    ax[1].set(xlabel="Époque", ylabel="mIoU de validation", title="mIoU de validation (moyenne ± écart-type)")
-    ax[1].legend()
-    plt.tight_layout()
-    plt.savefig(out / "courbes_apprentissage.png", dpi=200)
-    plt.close()
+        fig, ax = plt.subplots(1, 2, figsize=(11, 3.6))
+        for h in hs:
+            ax[0].plot(h["epoch"], h["train/seg_loss"], color="tab:blue", label="entraînement")
+            ax[0].plot(h["epoch"], h["val/seg_loss"], color="tab:orange", label="validation")
+            ax[1].plot(h["epoch"], h["metrics/mAP50-95(M)"], color="tab:orange", label="validation")
+        ax[0].set(xlabel="Époque", ylabel="Perte des masques", title=f"{model} : perte")
+        ax[1].set(xlabel="Époque", ylabel="mAP50-95 des masques", title=f"{model} : mAP")
+        ax[0].legend(*[x[:2] for x in ax[0].get_legend_handles_labels()])
+        plt.tight_layout()
+        plt.savefig(out / f"courbes_{model}.png", dpi=200)
+        plt.close()
 
     # 2. IoU par classe
     x = np.arange(len(CLASSES))
@@ -111,26 +135,50 @@ def main():
     plt.savefig(out / "miou_vs_temps.png", dpi=200)
     plt.close()
 
-    # 5. Exemples : image, vérité terrain, prédiction de chaque modèle (graine 17)
+    # 5. Exemples du meilleur au pire (mIoU par image du meilleur modèle) et cartes d'erreurs
     pred_dirs = {m: runs[m][0] / f"predictions_{a.dataset}" for m in models}
-    ids = sorted(p.stem for p in next(iter(pred_dirs.values())).glob("*.png"))
-    ids = [ids[i] for i in np.unique(np.linspace(0, len(ids) - 1, 3).astype(int))]  # réparties sur le test
-    fig, axes = plt.subplots(len(ids), 2 + len(models), figsize=(3 * (2 + len(models)), 2.4 * len(ids)))
-    axes = np.atleast_2d(axes)
+    best = summ[("mIoU", "mean")].idxmax()
+
+    def read(path, flag=cv2.IMREAD_GRAYSCALE):
+        im = cv2.imread(str(path), flag)
+        if im is None:
+            raise FileNotFoundError(path)
+        return im
+
+    def image_miou(sid):
+        gt, p = read(Path(a.data_root) / "masks" / f"{sid}.png"), read(pred_dirs[best] / f"{sid}.png")
+        ok = gt < 3
+        ious = [((p == c) & (gt == c)).sum() / ((p == c) | (gt == c))[ok].sum() for c in range(3) if (((p == c) | (gt == c)) & ok).any()]
+        return float(np.mean(ious))
+
+    ids = [p.stem for p in pred_dirs[best].glob("*.png")]
+    ranking = pd.Series({i: image_miou(i) for i in ids}).sort_values(ascending=False)
+    ranking.rename("mIoU").to_csv(out / f"miou_par_image_{best}.csv", index_label="image")
+    ids = [ranking.index[i] for i in np.unique(np.linspace(0, len(ranking) - 1, 4).astype(int))]
+    fig, axes = plt.subplots(len(ids), 3 + len(models), figsize=(3 * (3 + len(models)), 2.5 * len(ids)), squeeze=False)
     for r, sid in enumerate(ids):
         img_dir = Path(a.data_root) / "images"
         img_dir = img_dir / "rgb" if (img_dir / "rgb").exists() else img_dir  # Sugar Beets, WeedMap
-        img = cv2.imread(str(img_dir / f"{sid}.png"))[:, :, ::-1]
-        gt = cv2.imread(str(Path(a.data_root) / "masks" / f"{sid}.png"), cv2.IMREAD_GRAYSCALE)
-        panels = [("Image", img), ("Vérité terrain", COLORS[gt])]
-        for m in models:
-            p = cv2.imread(str(pred_dirs[m] / f"{sid}.png"), cv2.IMREAD_GRAYSCALE)
-            panels.append((m, COLORS[p]))
+        img = read(img_dir / f"{sid}.png", cv2.IMREAD_COLOR)[:, :, ::-1]
+        gt = read(Path(a.data_root) / "masks" / f"{sid}.png")
+        void = gt > 2
+        colored = COLORS[np.where(void, 0, gt)]
+        colored[void] = 0
+        panels = [(f"Image (mIoU {ranking[sid]:.2f})", img), ("Vérité terrain", colored)]
+        preds = {m: read(pred_dirs[m] / f"{sid}.png") for m in models}
+        panels += [(m, COLORS[p]) for m, p in preds.items()]
+        err, p = np.full((*gt.shape, 3), 235, np.uint8), preds[best]
+        err[(gt == 0) & (p > 0)] = (240, 140, 0)               # faux positif : plante prédite sur du sol
+        err[(gt > 0) & (p == 0)] = (30, 90, 220)               # faux négatif : plante manquée
+        err[(gt > 0) & (p > 0) & (gt != p)] = (170, 30, 160)   # confusion culture / adventice
+        err[void] = 0
+        panels.append((f"Erreurs de {best}", err))
         for c, (title, im) in enumerate(panels):
             axes[r, c].imshow(im)
-            axes[r, c].set_title(f"{title}" if r == 0 else "")
+            axes[r, c].set_title(title if r == 0 or c == 0 else "", fontsize=9)
             axes[r, c].axis("off")
-    fig.suptitle("Marron = sol, vert = culture, rouge = adventice")
+    fig.suptitle(f"{a.dataset}, test. Marron = sol, vert = culture, rouge = adventice. "
+                 "Erreurs : orange = faux positif, bleu = faux négatif, violet = classes confondues")
     plt.tight_layout()
     plt.savefig(out / "exemples_predictions.png", dpi=150)
     plt.close()

@@ -3,9 +3,9 @@
 Les masques d'instances prédits sont fusionnés en une carte sémantique (0 sol, 1 culture, 2 adventice) :
 les instances sont peintes par confiance croissante, la plus sûre l'emporte en cas de chevauchement.
 
-    python -m src.yolo_evaluate --config configs/sugarbeets/yolo11seg_rgb.yaml --seed 17
+    python -m src.yolo_evaluate --config configs/sugarbeets/yolo11seg_rnr.yaml --seed 17
     # Généralisation : mêmes poids, autre dataset, sans réentraînement
-    python -m src.yolo_evaluate --config configs/sugarbeets/yolo11seg_rnr.yaml --seed 17 --eval-config configs/eval_cwfid.yaml
+    python -m src.yolo_evaluate --config configs/sugarbeets/yolo11seg_rnr.yaml --seed 17 --eval-config configs/test_cwfid.yaml
 """
 import argparse
 import json
