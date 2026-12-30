@@ -1,7 +1,8 @@
 """Crée le découpage UNIQUE partagé par toute l'équipe (splits/<dataset>.json).
 
 Sugar Beets : découpage PAR JOURNÉE d'enregistrement (la date est lue dans le nom de fichier,
-    ex. bonirob_2016-05-23-10-37-10_0_frame131 -> 2016-05-23), ~70/15/15 en nombre d'images.
+    ex. 2016-05-23__<nom> -> 2016-05-23), ~70/15/15 en nombre d'images. Les images sans date
+    (dossier CKA_weeds) vont toujours dans le train.
 WeedMap : découpage PAR CARTE, comme Sa et al. 2018 : train = 000, 001, 002 ; val = 004 ; test = 003.
 CWFID : fichier officiel train_test_split.yaml ; l'image 28, présente dans train ET test,
     est retirée du test. 15 % du train sert de validation.
@@ -26,9 +27,12 @@ def sugarbeets_split(root: Path, ratios=(0.70, 0.15, 0.15), seed=0) -> dict:
     for sid in ids:
         m = re.search(r"(\d{4}-\d{2}-\d{2})", sid)
         by_day[m.group(1) if m else "unknown"].append(sid)
+    undated = by_day.pop("unknown", [])
     days = sorted(by_day)
     random.Random(seed).shuffle(days)
     total, split, filled = len(ids), {"train": [], "val": [], "test": []}, {"train": 0, "val": 0, "test": 0}
+    split["train"] += undated
+    filled["train"] += len(undated)
     targets = dict(zip(["train", "val", "test"], ratios))
     for day in days:  # on remplit l'ensemble le plus en retard sur sa cible, journée entière par journée entière
         name = min(targets, key=lambda k: filled[k] / total - targets[k])

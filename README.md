@@ -22,6 +22,12 @@ Segmentation sémantique à 3 classes (0 = sol, 1 = culture, 2 = adventice).
 | **WeedMap** (drone, multispectral) | DeepLabV3+, SegFormer-B0, U-Net++ | RGB contre multispectral (R, G, B, NIR, RE) |
 | **Généralisation** | U-Net++ et YOLO11-seg entraînés sur Sugar Beets (R, NIR, R), testés sur CWFID **sans réentraînement** | Exigée par le guide |
 
+## Ordre de travail
+
+1. **Sugar Beets** : `notebooks/02_sugarbeets_complet.ipynb` (tout automatique, sauvegarde sur Google Drive, reprise après coupure).
+2. **WeedMap**.
+3. **CWFID pour le test** : généralisation avec les poids Sugar Beets (R, NIR, R), et `notebooks/01_projet_cwfid_complet.ipynb`.
+
 ## Équipe et rôles
 
 | Membre | Rôle | Fichiers principaux |
@@ -42,7 +48,8 @@ pip install -r requirements.txt
 
 ```bash
 # 1. Conversion au format du projet (vérifier les couleurs / dossiers en haut de chaque script)
-python scripts/prepare_sugarbeets.py --src <dossier extrait> --dst data/sugarbeets
+python scripts/download_sugarbeets.py --work <dossier temporaire> --max-images 1000   # archives officielles, ~21 Go, extrait un sous-ensemble
+python scripts/prepare_sugarbeets.py --src <dossier temporaire>/extracted --dst data/sugarbeets
 python scripts/prepare_cwfid.py      --src <clone de github.com/cwfid/dataset> --dst data/cwfid
 python scripts/prepare_weedmap.py    --src <Tiles/RedEdge> --dst data/weedmap
 
@@ -104,5 +111,6 @@ Chaque entraînement écrit dans `results/<expérience>/seed<graine>/` :
 - **YOLO11-seg** fait de la segmentation d'instances : `masks_to_yolo.py` convertit nos masques en polygones,
   et `yolo_evaluate.py` refusionne ses masques en carte sol / culture / adventice pour calculer le **même** IoU.
   Son optimiseur et ses augmentations sont ceux d'Ultralytics : à signaler dans le rapport (différence de protocole).
-- **Sugar Beets** : ~21 Go d'annotations ; ne télécharger que ce qui est nécessaire.
+- **Sugar Beets** : les 11 archives (~21 Go) sont toutes nécessaires, mais on n'extrait qu'environ 1 000 images, réparties sur toutes les journées.
+  À signaler dans le rapport. Masques officiels : vert = betterave, rouge = adventice.
 - **WeedMap** : seulement les cartes RedEdge-M (000 à 004) ; les cartes Sequoia n'ont pas de canal bleu.

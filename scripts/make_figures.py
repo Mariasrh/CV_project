@@ -25,6 +25,7 @@ def main():
     ap.add_argument("--dataset", default="cwfid")
     ap.add_argument("--data-root", default="data/cwfid")
     ap.add_argument("--out", default="figures/cwfid")
+    ap.add_argument("--only", nargs="*", help="noms des expériences à garder, sans le préfixe (ex. unet_rgb unetpp_rgb)")
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -32,6 +33,8 @@ def main():
     for mfile in sorted(Path(a.results).glob(f"{a.prefix}*/seed*/metrics_{a.dataset}.json")):
         m = json.loads(mfile.read_text())
         model = mfile.parent.parent.name.replace(a.prefix, "")
+        if a.only and model not in a.only:
+            continue
         rows.append({"modèle": model, **m})
         runs.setdefault(model, []).append(mfile.parent)
     if not rows:
@@ -110,11 +113,14 @@ def main():
 
     # 5. Exemples : image, vérité terrain, prédiction de chaque modèle (graine 17)
     pred_dirs = {m: runs[m][0] / f"predictions_{a.dataset}" for m in models}
-    ids = sorted(p.stem for p in next(iter(pred_dirs.values())).glob("*.png"))[:3]
+    ids = sorted(p.stem for p in next(iter(pred_dirs.values())).glob("*.png"))
+    ids = [ids[i] for i in np.unique(np.linspace(0, len(ids) - 1, 3).astype(int))]  # réparties sur le test
     fig, axes = plt.subplots(len(ids), 2 + len(models), figsize=(3 * (2 + len(models)), 2.4 * len(ids)))
     axes = np.atleast_2d(axes)
     for r, sid in enumerate(ids):
-        img = cv2.imread(str(Path(a.data_root) / "images" / f"{sid}.png"))[:, :, ::-1]
+        img_dir = Path(a.data_root) / "images"
+        img_dir = img_dir / "rgb" if (img_dir / "rgb").exists() else img_dir  # Sugar Beets, WeedMap
+        img = cv2.imread(str(img_dir / f"{sid}.png"))[:, :, ::-1]
         gt = cv2.imread(str(Path(a.data_root) / "masks" / f"{sid}.png"), cv2.IMREAD_GRAYSCALE)
         panels = [("Image", img), ("Vérité terrain", COLORS[gt])]
         for m in models:

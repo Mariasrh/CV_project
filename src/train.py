@@ -51,6 +51,8 @@ def main():
                   scale=cfg.get("scale", 1.0))
     train_ds = SegDataset(split="train", augment=cfg.get("augment", True), **common)
     val_ds = SegDataset(split="val", **common)
+    if cfg.get("val_images"):  # validation plus rapide : images prises à intervalle régulier
+        val_ds.ids = val_ds.ids[::max(1, -(-len(val_ds.ids) // cfg["val_images"]))]
     g = torch.Generator().manual_seed(args.seed)
     train_dl = DataLoader(train_ds, batch_size=cfg["batch_size"], shuffle=True, num_workers=cfg.get("workers", 2),
                           drop_last=True, generator=g, pin_memory=True)
