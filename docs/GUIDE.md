@@ -5,8 +5,9 @@
 | Partie du guide | Exigence | Où | État |
 |---|---|---|---|
 | 1. Données | Images brutes + annotations, avant / après augmentation | `scripts/data_figures.py` → `figures/donnees/` | **Fait** |
-| | Tableau et barres des classes par ensemble | `scripts/class_stats.py` → `results/class_stats_*/` | **Fait** (nombre d'objets annotés : à ajouter) |
+| | Tableau et barres des classes par ensemble | `scripts/class_stats.py` → `results/class_stats_*/` | **Fait** (images, pixels et nombre d'objets par classe ; objets = composantes connexes d'au moins 20 pixels) |
 | | Découpage sans fuite, identifiants enregistrés | `scripts/make_splits.py` → `splits/` | **Fait** |
+| | Doublons entre ensembles | `results/class_stats_*/doublons.txt` | **Fait** : 0 image identique entre ensembles |
 | 2. Modèles | Schémas et théorie de chaque modèle | Rapport | À rédiger |
 | | Hyperparamètres et leur justification | `configs/`, `results/*/config.yaml` | À rédiger |
 | | Perte et métrique (train / validation), taux d'apprentissage, époque retenue | `figures/*/courbes_*.png` | Prêt |

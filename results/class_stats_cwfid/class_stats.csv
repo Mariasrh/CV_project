@@ -1,4 +1,4 @@
-ensemble,images,pixels_sol,pixels_culture,pixels_adventice,part_sol_%,part_culture_%,part_adventice_%,images_avec_sol,images_avec_culture,images_avec_adventice
-train,34,39416579,636500,2512745,92.601,1.495,5.903,34,34,34
-val,6,6939316,154725,417575,92.381,2.06,5.559,6,6,5
-test,20,23224945,421198,1392577,92.756,1.682,5.562,20,20,20
+ensemble,images,pixels_sol,pixels_culture,pixels_adventice,part_sol_%,part_culture_%,part_adventice_%,images_avec_sol,images_avec_culture,images_avec_adventice,objets_culture,objets_adventice
+train,34,39416579,636500,2512745,92.601,1.495,5.903,34,34,34,98,217
+val,6,6939316,154725,417575,92.381,2.06,5.559,6,6,5,19,30
+test,20,23224945,421198,1392577,92.756,1.682,5.562,20,20,20,55,110
