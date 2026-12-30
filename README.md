@@ -22,6 +22,21 @@ Pour tester **les mêmes poids** sur CWFID, les modèles des étapes 1 et 2 sont
 L'ablation de U-Net garde le RGB comme référence.
 Ces images sont aussi **normalisées une par une** (`standardize` dans `src/datasets.py`), car l'exposition diffère beaucoup d'un dataset à l'autre.
 
+## Résultats (moyenne ± écart-type, graines 17, 42 et 73)
+
+| Entraîné sur | Modèle | mIoU, même dataset | mIoU, CWFID sans réentraînement | IoU culture sur CWFID |
+|---|---|---|---|---|
+| Sugar Beets | YOLO11n-seg | **0,725 ± 0,012** | 0,515 ± 0,015 | **0,117** |
+| Sugar Beets | U-Net++ | 0,719 ± 0,007 | 0,477 ± 0,022 | 0,094 |
+| Sugar Beets | U-Net | 0,708 ± 0,005 | 0,469 ± 0,003 | 0,074 |
+| Sugar Beets | DeepLabV3+ | 0,686 ± 0,027 | 0,473 ± 0,009 | 0,070 |
+| WeedMap | U-Net++ | **0,772 ± 0,007** | 0,536 ± 0,007 | 0,001 |
+| WeedMap | SegFormer-B0 | 0,744 ± 0,008 | 0,542 ± 0,007 | 0,000 |
+| WeedMap | DeepLabV3+ | 0,691 ± 0,004 | 0,546 ± 0,001 | 0,000 |
+
+Sur CWFID, les modèles séparent encore les plantes du sol (IoU plante de 0,76 à 0,84) mais ne reconnaissent pas la carotte comme une culture.
+Détail : `figures/bilan/`.
+
 ## Organisation du dépôt
 
 ```
@@ -60,6 +75,9 @@ python scripts/run_queue.py --save <sauvegarde> --seeds 17 42 73 configs/weedmap
 python scripts/prepare_cwfid.py --src <clone de github.com/cwfid/dataset> --dst data/cwfid
 python scripts/generalisation.py
 python scripts/xai.py --run results/sugarbeets_unet_rnr/seed17
+
+# Bilan : moyennes et figures sur les 3 graines (sans GPU, à partir de results/)
+python scripts/bilan_graines.py
 ```
 
 Chaque expérience écrit dans `results/<expérience>/seed<graine>/` : `config.yaml`, `history.csv` (pertes et mIoU par époque),
