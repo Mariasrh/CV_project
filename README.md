@@ -46,12 +46,12 @@ Le plus simple : ouvrir [`6_tester_le_projet.ipynb`](https://colab.research.goog
 ```bash
 pip install -r requirements.txt
 python scripts/verifier.py                    # recalcule tous les scores publiés, sans GPU ni poids
-python scripts/tester.py --poids <dossier>    # teste les modèles sur CWFID, avec les poids (best.pt)
+python scripts/tester.py --poids poids        # teste sur CWFID le modèle YOLO fourni (mIoU attendu : 0,501)
 ```
 
 Dans `results/<expérience>/seed<graine>/` : réglages (`config.yaml`), historique de l'entraînement (`history.csv`), scores (`metrics_*.json`)
 et matrices de confusion (`confusion_*.csv`, lignes = classes réelles, colonnes = prédictions).
-Les données et les poids ne sont pas dans le dépôt, car ils sont trop lourds : les données se téléchargent avec les commandes plus bas.
+Seul le modèle YOLO11n-seg (Sugar Beets, graine 17, 6 Mo) est fourni, dans `poids/`. Les autres poids et les données sont trop lourds pour le dépôt : les données se téléchargent avec les commandes plus bas.
 
 ## Organisation du dépôt
 
@@ -65,6 +65,7 @@ notebooks/            un notebook par étape
 scripts/              données, lancement des expériences, figures, généralisation, XAI
 src/                  chargement, modèles, pertes, métriques, entraînement, évaluation
 splits/               identifiants des images de chaque ensemble
+poids/                modèle YOLO11n-seg prêt à tester
 results/, figures/    résultats légers (CSV, JSON, figures), sans les poids
 ```
 
@@ -105,7 +106,7 @@ Chaque expérience écrit dans `results/<expérience>/seed<graine>/` : `config.y
 2. Découpage **par journée** (Sugar Beets) et **par carte** (WeedMap), avant l'augmentation. Même `splits/*.json` pour tous les modèles.
 3. Époque et seuils choisis sur la **validation** ; le test sert uniquement à l'évaluation finale.
 4. Graines : 17, 42, 73. Indiquer dans le rapport le nombre réellement lancé.
-5. On ne met sur GitHub ni les données ni les poids.
+5. On ne met sur GitHub ni les données ni les poids lourds (seul YOLO, 6 Mo, est fourni pour les tests).
 
 ## Pièges connus
 
