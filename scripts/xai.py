@@ -1,7 +1,11 @@
 """Explicabilité (guide, partie 3) : Grad-CAM pour la segmentation, avec deux métriques quantitatives.
 
 Couche expliquée : la dernière carte de caractéristiques avant la classification (sortie du décodeur ; fusion
-des échelles pour SegFormer). Sortie expliquée : somme des logits de la classe sur les pixels où elle est prédite.
+des échelles pour SegFormer). Sortie expliquée, sommée sur les pixels où la classe est prédite :
+  - marge (par défaut) : logit de la classe moins le plus fort logit des autres classes. C'est cet écart qui décide
+    de la prédiction : ajouter la même valeur à tous les logits ne change rien au softmax, donc un logit seul peut
+    être fort sur du sol sans que le modèle y voie une plante ;
+  - logit : logit de la classe seul (Grad-CAM d'origine), gardé pour comparaison.
 Métriques, sur la tuile de chaque image de test qui contient le plus de la classe :
   - localisation : part de l'énergie de la carte située dans le masque réel (à comparer à la part du masque) ;
   - fidélité : baisse de probabilité de la classe quand on efface les 10 % de blocs les plus chauds,
@@ -54,6 +58,7 @@ def main():
     ap.add_argument("--run", required=True)
     ap.add_argument("--images", type=int, default=20)
     ap.add_argument("--out", default="figures/xai")
+    ap.add_argument("--cible", choices=["marge", "logit"], default="marge")
     a = ap.parse_args()
     run, out = Path(a.run), Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -85,7 +90,10 @@ def main():
             if region.sum() < 50:
                 rows.append({"image": sid, "classe": name, "détectée": False})
                 continue
-            grad = torch.autograd.grad(logits[0, cls][region].sum(), store["a"])[0]
+            score = logits[0, cls]
+            if a.cible == "marge":
+                score = score - logits[0, [c for c in range(logits.shape[1]) if c != cls]].amax(0)
+            grad = torch.autograd.grad(score[region].sum(), store["a"])[0]
             cam = F.relu((grad.mean((2, 3), keepdim=True) * store["a"]).sum(1, keepdim=True)).detach()
             cam = F.interpolate(cam, size=(t, t), mode="bilinear", align_corners=False)
             c = cam[0, 0].cpu().numpy()
@@ -102,7 +110,7 @@ def main():
                          "baisse_hasard": drop(model, x, cls, region, rand, p0, k)})
             if len(shown[cls]) < 3:
                 shown[cls].append((raw[i:i + t, j:j + t, :3], gt, c / c.max()))
-    df, tag = pd.DataFrame(rows), f"{cfg['name']}_seed{cfg['seed']}"
+    df, tag = pd.DataFrame(rows), f"{cfg['name']}_seed{cfg['seed']}" + ("_logit" if a.cible == "logit" else "")
     df.to_csv(out / f"xai_{tag}.csv", index=False)
     cols = [c for c in ("détectée", "localisation", "part_du_masque", "baisse_top10", "baisse_hasard") if c in df]
     print(tag)
