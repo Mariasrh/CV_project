@@ -1,0 +1,3 @@
+train_minutes=18.9
+best_epoch=21
+best_val_mIoU=0.7849

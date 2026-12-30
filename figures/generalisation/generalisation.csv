@@ -1,0 +1,11 @@
+,,,mIoU,mIoU,IoU_sol,IoU_sol,IoU_culture,IoU_culture,IoU_adventice,IoU_adventice,mDice,mDice
+,,,mean,std,mean,std,mean,std,mean,std,mean,std
+entraîné sur,modèle,test,,,,,,,,,,
+sugarbeets,deeplab,A,0.7163,,0.9984,,0.8366,,0.314,,0.7961,
+sugarbeets,deeplab,B,0.4628,,0.9811,,0.0199,,0.3875,,0.5294,
+sugarbeets,unet,A,0.7083,,0.9983,,0.8414,,0.2851,,0.7856,
+sugarbeets,unet,B,0.4669,,0.9857,,0.0583,,0.3566,,0.5429,
+sugarbeets,unetpp,A,0.7227,,0.9985,,0.8457,,0.3238,,0.8016,
+sugarbeets,unetpp,B,0.4778,,0.9851,,0.0409,,0.4073,,0.55,
+sugarbeets,yolo11seg,A,0.7383,,0.9987,,0.8711,,0.345,,0.8145,
+sugarbeets,yolo11seg,B,0.5007,,0.977,,0.0726,,0.4523,,0.5822,

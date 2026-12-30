@@ -1,0 +1,7 @@
+,mIoU,mIoU,mDice,mDice,IoU_sol,IoU_sol,IoU_culture,IoU_culture,IoU_adventice,IoU_adventice,F1_sol,F1_sol,F1_culture,F1_culture,F1_adventice,F1_adventice,precision_sol,precision_sol,precision_culture,precision_culture,precision_adventice,precision_adventice,recall_sol,recall_sol,recall_culture,recall_culture,recall_adventice,recall_adventice,inference_ms_per_tile,inference_ms_per_tile,peak_gpu_mem_MB,peak_gpu_mem_MB,graines,paramètres
+,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,,
+modèle,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+deeplab_rnr,0.7163,,0.7961,,0.9984,,0.8366,,0.314,,0.9992,,0.9111,,0.478,,0.9993,,0.9025,,0.4389,,0.9991,,0.9197,,0.5246,,26.5088,,281.2881,,1,26678099
+unet_rnr,0.7083,,0.7856,,0.9983,,0.8414,,0.2851,,0.9991,,0.9138,,0.4437,,0.9994,,0.918,,0.3465,,0.9989,,0.9097,,0.6169,,18.8089,,239.4224,,1,24436659
+unetpp_rnr,0.7227,,0.8016,,0.9985,,0.8457,,0.3238,,0.9993,,0.9164,,0.4892,,0.9994,,0.907,,0.4455,,0.9991,,0.926,,0.5424,,40.5542,,398.4595,,1,26078899
+yolo11seg_rnr,0.7383,,0.8145,,0.9987,,0.8711,,0.345,,0.9993,,0.9311,,0.513,,0.9995,,0.907,,0.5105,,0.9992,,0.9566,,0.5156,,10.2382,,242.269,,1,2857894
