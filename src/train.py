@@ -68,7 +68,7 @@ def main():
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=cfg["lr"], epochs=cfg["epochs"],
                                                 steps_per_epoch=len(train_dl),
                                                 pct_start=max(0.1, 2 / (cfg["epochs"] * len(train_dl))))  # 10 % d'échauffement
-    scaler = torch.cuda.amp.GradScaler(enabled=device.type == "cuda")
+    scaler = torch.amp.GradScaler("cuda", enabled=device.type == "cuda")
 
     fields = ["epoch", "lr", "train_loss", "val_loss", "train_mIoU", "val_mIoU"] + [f"val_IoU_{c}" for c in CLASSES]
     best, best_epoch, patience = -1.0, -1, cfg.get("patience", 10)

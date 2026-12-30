@@ -12,6 +12,7 @@ Option `channels` :
     ms   -> R, G, B, NIR, RE (5 canaux, WeedMap multispectral)
 """
 import json
+import os
 from pathlib import Path
 
 import albumentations as A
@@ -76,6 +77,20 @@ def load_sample(root: Path, dataset: str, sample_id: str, channels: str):
     return x, mask
 
 
+def load_cached(root: Path, dataset: str, sample_id: str, channels: str):
+    """Comme load_sample, en uint8, avec une copie .npy locale : le décodage PNG et la normalisation par image
+    ne sont faits qu'une fois (sinon le CPU, et non le GPU, limite la vitesse d'entraînement)."""
+    path = Path("data/_cache") / f"{dataset}_{channels}" / f"{sample_id}.npy"
+    if not path.exists():
+        x, mask = load_sample(root, dataset, sample_id, channels)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(f"{path.stem}.{os.getpid()}.tmp.npy")
+        np.save(tmp, np.dstack([(x * 255).round().astype(np.uint8), mask]))
+        tmp.replace(path)
+    a = np.load(path, mmap_mode="r")  # seule la tuile recadrée est lue sur le disque
+    return a[:, :, :-1], a[:, :, -1]
+
+
 def normalize(x: np.ndarray, channels: str, nir_stats=(0.5, 0.25)) -> np.ndarray:
     """Moyenne / écart-type ImageNet pour R, G, B ; statistiques du train pour NIR (et RE).
     Canaux rnr : déjà normalisés par image dans load_sample, on revient à moyenne 0 et écart-type 1."""
@@ -117,7 +132,7 @@ class SegDataset(Dataset):
         with open(split_file, "r", encoding="utf-8") as f:
             self.ids = json.load(f)[split]
         self.root, self.dataset, self.channels = Path(root), dataset, channels
-        self.split, self.nir_stats, self.scale = split, nir_stats, scale
+        self.split, self.nir_stats, self.scale, self.tile = split, nir_stats, scale, tile
         self.tf = (train_transforms(tile) if augment else no_aug_transforms(tile)) if split == "train" else None
 
     def __len__(self):
@@ -125,14 +140,18 @@ class SegDataset(Dataset):
 
     def __getitem__(self, i):
         sid = self.ids[i]
-        x, y = load_sample(self.root, self.dataset, sid, self.channels)
+        x, y = load_cached(self.root, self.dataset, sid, self.channels)
         if self.scale != 1.0:  # expérience E7 : basse résolution
             h, w = y.shape
             size = (int(w * self.scale), int(h * self.scale))
+            x, y = np.array(x), np.array(y)
             x = cv2.resize(x, size, interpolation=cv2.INTER_AREA)
             y = cv2.resize(y, size, interpolation=cv2.INTER_NEAREST)
         if self.tf is not None:
-            out = self.tf(image=x, mask=y)
+            t = self.tile  # recadrage aléatoire avant le reste : évite de copier l'image entière
+            h, w = y.shape
+            i, j = (int(torch.randint(max(n - t, 0) + 1, (1,))) for n in (h, w))
+            out = self.tf(image=np.array(x[i:i + t, j:j + t]), mask=np.array(y[i:i + t, j:j + t]))
             x, y = out["image"], out["mask"]
-        x = normalize(x, self.channels, self.nir_stats)
+        x = normalize(np.asarray(x, np.float32) / 255.0, self.channels, self.nir_stats)
         return torch.from_numpy(x.transpose(2, 0, 1).copy()), torch.from_numpy(y.astype(np.int64)), sid
