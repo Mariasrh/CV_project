@@ -18,6 +18,8 @@ import numpy as np
 import pandas as pd
 import yaml
 
+from noms import nom
+
 COLS = ["mIoU", "IoU_sol", "IoU_culture", "IoU_adventice", "mDice"]
 
 
@@ -31,8 +33,10 @@ def main():
     rows = []
     for cfg_path in sorted(Path("results").glob("*_rnr/seed*/config.yaml")):
         run, cfg = cfg_path.parent, yaml.safe_load(cfg_path.read_text())
-        if not (run / "best.pt").exists() or not (run / f"metrics_{cfg['dataset']}.json").exists():
+        if not (run / f"metrics_{cfg['dataset']}.json").exists():
             continue
+        if not (run / "best.pt").exists() and not (run / "metrics_cwfid.json").exists():
+            continue  # sans les poids, seuls les scores déjà calculés sont repris
         if not (run / "metrics_cwfid.json").exists():
             mod = "src.yolo_evaluate" if cfg["model"].startswith("yolo") else "src.evaluate"
             subprocess.run([sys.executable, "-m", mod, "--config", str(cfg_path), "--seed", str(cfg["seed"]),
@@ -52,14 +56,14 @@ def main():
     g.to_csv(out / "generalisation.csv")
     print(g["mIoU"].unstack("test"))
     keys = list(dict.fromkeys(zip(df["entraîné sur"], df["modèle"])))
-    fig, axes = plt.subplots(1, 3, figsize=(15, 4), sharey=True)
+    fig, axes = plt.subplots(1, 3, figsize=(19, 4), sharey=True)
     for ax, col in zip(axes, ("mIoU", "IoU_culture", "IoU_adventice")):
         for k, (role, label) in enumerate((("A", "A : dataset d'entraînement (test)"), ("B", "B : CWFID, sans réentraînement"))):
             mean = [g.loc[(*key, role), (col, "mean")] for key in keys]
             std = np.nan_to_num([g.loc[(*key, role), (col, "std")] for key in keys])
             ax.bar(np.arange(len(keys)) + 0.4 * k, mean, 0.4, yerr=std, capsize=3, label=label)
         ax.set_xticks(np.arange(len(keys)) + 0.2)
-        ax.set_xticklabels([f"{m}\n{d}" for d, m in keys], fontsize=7)
+        ax.set_xticklabels([f"{nom(m)}\n{d}" for d, m in keys], fontsize=7)
         ax.set(title=f"{col} (moyenne ± écart-type)", ylim=(0, 1))
     axes[0].set_ylabel("IoU")
     axes[0].legend(fontsize=8)

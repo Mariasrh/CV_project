@@ -1,0 +1,28 @@
+name: sugarbeets_deeplab_rnr
+num_classes: 3
+batch_size: 8
+epochs: 25
+lr: 0.0003
+weight_decay: 0.0001
+patience: 8
+loss: ce_dice
+augment: true
+workers: 2
+nir_stats:
+- 0.5
+- 0.25
+results_dir: results
+dataset: sugarbeets
+data_root: data/sugarbeets
+split_file: splits/sugarbeets.json
+tile: 512
+stride: 384
+class_freq:
+- 0.98146
+- 0.01552
+- 0.00302
+model: deeplabv3plus
+encoder: resnet50
+channels: rnr
+val_images: 60
+seed: 73

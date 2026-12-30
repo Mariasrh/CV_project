@@ -19,6 +19,7 @@ import torch
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from noms import nom  # noqa: E402
 from src.datasets import normalize, num_channels, standardize  # noqa: E402
 from src.infer import sliding_window  # noqa: E402
 from src.metrics import ConfusionMatrix  # noqa: E402
@@ -117,7 +118,7 @@ def main():
     for ax, (k, levels) in zip(axes, LEVELS.items()):
         for m in models:
             d = df[(df["perturbation"] == k) & (df["modèle"] == m)].sort_values("niveau")
-            ax.plot(d["niveau"], d["mIoU"], "o-", label=m)
+            ax.plot(d["niveau"], d["mIoU"], "o-", label=nom(m))
         ax.axvline(BASE.get(k, 0), color="gray", ls=":", lw=1)
         ax.set(xlabel=k, ylim=(0, 1), title=k.split(" (")[0])
     axes[0].set_ylabel("mIoU")

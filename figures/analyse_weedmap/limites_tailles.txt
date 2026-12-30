@@ -1,0 +1,2 @@
+adventice : petits <= 36 px < moyens <= 75 px < grands
+culture : petits <= 53 px < moyens <= 93 px < grands

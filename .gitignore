@@ -232,3 +232,5 @@ __pycache__/
 .ipynb_checkpoints/
 wandb/
 .DS_Store
+results/**/predictions_*/
+results/**/yolo_test/

@@ -18,6 +18,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from noms import nom  # noqa: E402
 from src.metrics import ConfusionMatrix  # noqa: E402
 
 MIN_OBJ = 20  # pixels, comme dans class_stats.py
@@ -101,7 +102,7 @@ def main():
     fig, axes = plt.subplots(1, 2, figsize=(12, 4), sharey=True)
     for ax, cl in zip(axes, ("culture", "adventice")):
         t = size[size["classe"] == cl].groupby(["taille", "modèle"])["rappel_objets"].agg(["mean", "std"])
-        t["mean"].unstack().reindex(SIZES).plot.bar(ax=ax, yerr=t["std"].unstack().reindex(SIZES).fillna(0), capsize=2, rot=0)
+        t["mean"].unstack().reindex(SIZES).rename(columns=nom).plot.bar(ax=ax, yerr=t["std"].unstack().reindex(SIZES).rename(columns=nom).fillna(0), capsize=2, rot=0)
         q1, q2 = limits[cl]
         ax.set(title=f"{cl} (petits ≤ {q1:.0f} px, grands > {q2:.0f} px)", xlabel="Taille des plantes",
                ylabel="Part des plantes trouvées", ylim=(0, 1))
@@ -114,7 +115,7 @@ def main():
     fig, axes = plt.subplots(1, len(groups), figsize=(5.5 * len(groups), 4), squeeze=False, sharey=True)
     for ax, col in zip(axes[0], groups):
         t = scene[scene["critère"] == col].groupby(["groupe", "modèle"])["mIoU"].agg(["mean", "std"])
-        t["mean"].unstack().plot.bar(ax=ax, yerr=t["std"].unstack().fillna(0), capsize=2, rot=0)
+        t["mean"].unstack().rename(columns=nom).plot.bar(ax=ax, yerr=t["std"].unstack().rename(columns=nom).fillna(0), capsize=2, rot=0)
         ax.set(title=f"Selon : {col}", xlabel="", ylabel="mIoU", ylim=(0, 1))
         ax.legend(fontsize=7)
     fig.suptitle(f"{a.dataset}, test : mIoU selon le type d'image")

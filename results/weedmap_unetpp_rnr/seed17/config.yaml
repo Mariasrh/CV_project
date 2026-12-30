@@ -1,0 +1,28 @@
+name: weedmap_unetpp_rnr
+num_classes: 3
+batch_size: 8
+epochs: 25
+lr: 0.0003
+weight_decay: 0.0001
+patience: 8
+loss: ce_dice
+augment: true
+workers: 2
+nir_stats:
+- 0.5
+- 0.25
+results_dir: results
+dataset: weedmap
+data_root: data/weedmap
+split_file: splits/weedmap.json
+tile: 384
+stride: 288
+class_freq:
+- 0.9168000000000001
+- 0.04381
+- 0.03939
+model: unetplusplus
+encoder: resnet34
+channels: rnr
+val_images: 100
+seed: 17

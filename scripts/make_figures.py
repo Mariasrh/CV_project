@@ -14,6 +14,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
+from noms import nom
+
 CLASSES = ["sol", "culture", "adventice"]
 COLORS = np.array([[60, 45, 30], [40, 170, 60], [220, 50, 50]], np.uint8)  # sol, culture, adventice (RVB)
 
@@ -26,6 +28,8 @@ def main():
     ap.add_argument("--data-root", default="data/cwfid")
     ap.add_argument("--out", default="figures/cwfid")
     ap.add_argument("--only", nargs="*", help="noms des expériences à garder, sans le préfixe (ex. unet_rgb unetpp_rgb)")
+    ap.add_argument("--temps-graines", type=int, nargs="*",
+                    help="graines dont le temps d'inférence est gardé (à limiter à celles mesurées sur la même machine)")
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -43,6 +47,8 @@ def main():
     df.to_csv(out / "per_seed.csv", index=False)
     cols = ["mIoU", "mDice"] + [f"IoU_{c}" for c in CLASSES] + [f"F1_{c}" for c in CLASSES] + [f"precision_{c}" for c in CLASSES] + [f"recall_{c}" for c in CLASSES] + ["inference_ms_per_tile", "peak_gpu_mem_MB"]
     df[cols] = df[cols].astype(float)
+    if a.temps_graines:
+        df.loc[~df["seed"].isin(a.temps_graines), "inference_ms_per_tile"] = np.nan
     summ = df.groupby("modèle")[cols].agg(["mean", "std"]).round(4)
     summ[("graines", "")] = df.groupby("modèle").size()
     summ[("paramètres", "")] = df.groupby("modèle")["params"].first()
@@ -69,9 +75,9 @@ def main():
                 for h in hs:  # époque retenue sur la validation
                     axis.axvline(h.loc[h["val_mIoU"].idxmax(), "epoch"], color="gray", ls=":", lw=1)
                 axis.set_xlabel("Époque")
-            ax[0].set(ylabel="Perte", title=f"{model} : perte")
-            ax[1].set(ylabel="mIoU", title=f"{model} : mIoU", ylim=(0, 1))
-            ax[2].set(ylabel="Taux d'apprentissage", title=f"{model} : taux d'apprentissage")
+            ax[0].set(ylabel="Perte", title=f"{nom(model)} : perte")
+            ax[1].set(ylabel="mIoU", title=f"{nom(model)} : mIoU", ylim=(0, 1))
+            ax[2].set(ylabel="Taux d'apprentissage", title=f"{nom(model)} : taux d'apprentissage")
             ax[1].legend()
         fig.suptitle("Trait = moyenne des graines, bande = ± écart-type, pointillés = époque retenue")
         plt.tight_layout()
@@ -86,8 +92,8 @@ def main():
             ax[0].plot(h["epoch"], h["train/seg_loss"], color="tab:blue", label="entraînement")
             ax[0].plot(h["epoch"], h["val/seg_loss"], color="tab:orange", label="validation")
             ax[1].plot(h["epoch"], h["metrics/mAP50-95(M)"], color="tab:orange", label="validation")
-        ax[0].set(xlabel="Époque", ylabel="Perte des masques", title=f"{model} : perte")
-        ax[1].set(xlabel="Époque", ylabel="mAP50-95 des masques", title=f"{model} : mAP")
+        ax[0].set(xlabel="Époque", ylabel="Perte des masques", title=f"{nom(model)} : perte")
+        ax[1].set(xlabel="Époque", ylabel="mAP50-95 des masques", title=f"{nom(model)} : mAP")
         ax[0].legend(*[x[:2] for x in ax[0].get_legend_handles_labels()])
         plt.tight_layout()
         plt.savefig(out / f"courbes_{model}.png", dpi=200)
@@ -99,7 +105,7 @@ def main():
     fig, ax = plt.subplots(figsize=(8, 4))
     for i, model in enumerate(models):
         ax.bar(x + i * w, [summ.loc[model, (f"IoU_{c}", "mean")] for c in CLASSES], w,
-               yerr=[summ.loc[model, (f"IoU_{c}", "std")] for c in CLASSES], label=model, capsize=3)
+               yerr=[summ.loc[model, (f"IoU_{c}", "std")] for c in CLASSES], label=nom(model), capsize=3)
     ax.set_xticks(x + w * (len(models) - 1) / 2)
     ax.set_xticklabels(CLASSES)
     ax.set(ylabel="IoU (test)", title=f"IoU par classe – {a.dataset} (moyenne ± écart-type)", ylim=(0, 1))
@@ -118,7 +124,7 @@ def main():
             for j in range(3):
                 axis.text(j, i, f"{cmn[i, j]:.2f}", ha="center", va="center", color="white" if cmn[i, j] > 0.5 else "black")
         axis.set(xticks=range(3), yticks=range(3), xticklabels=CLASSES, yticklabels=CLASSES,
-                 xlabel="Prédit", ylabel="Vrai", title=model)
+                 xlabel="Prédit", ylabel="Vrai", title=nom(model))
     plt.tight_layout()
     plt.savefig(out / "matrices_confusion.png", dpi=200)
     plt.close()
@@ -128,8 +134,9 @@ def main():
     for model in models:
         ax.errorbar(summ.loc[model, ("inference_ms_per_tile", "mean")], summ.loc[model, ("mIoU", "mean")],
                     yerr=summ.loc[model, ("mIoU", "std")], fmt="o", capsize=3)
-        ax.annotate(model, (summ.loc[model, ("inference_ms_per_tile", "mean")], summ.loc[model, ("mIoU", "mean")]),
+        ax.annotate(nom(model), (summ.loc[model, ("inference_ms_per_tile", "mean")], summ.loc[model, ("mIoU", "mean")]),
                     textcoords="offset points", xytext=(6, 4))
+    ax.margins(x=0.25, y=0.15)
     ax.set(xlabel="Temps d'inférence (ms par tuile 512×512)", ylabel="mIoU (test)", title="Performance vs temps d'inférence")
     plt.tight_layout()
     plt.savefig(out / "miou_vs_temps.png", dpi=200)
@@ -166,13 +173,16 @@ def main():
         colored[void] = 0
         panels = [(f"Image (mIoU {ranking[sid]:.2f})", img), ("Vérité terrain", colored)]
         preds = {m: read(pred_dirs[m] / f"{sid}.png") for m in models}
-        panels += [(m, COLORS[p]) for m, p in preds.items()]
+        for m, p in preds.items():  # hors de la carte (WeedMap) : pixels ignorés, en noir
+            shown = COLORS[p]
+            shown[void] = 0
+            panels.append((nom(m), shown))
         err, p = np.full((*gt.shape, 3), 235, np.uint8), preds[best]
         err[(gt == 0) & (p > 0)] = (240, 140, 0)               # faux positif : plante prédite sur du sol
         err[(gt > 0) & (p == 0)] = (30, 90, 220)               # faux négatif : plante manquée
         err[(gt > 0) & (p > 0) & (gt != p)] = (170, 30, 160)   # confusion culture / adventice
         err[void] = 0
-        panels.append((f"Erreurs de {best}", err))
+        panels.append((f"Erreurs de {nom(best)}", err))
         for c, (title, im) in enumerate(panels):
             axes[r, c].imshow(im)
             axes[r, c].set_title(title if r == 0 or c == 0 else "", fontsize=9)
