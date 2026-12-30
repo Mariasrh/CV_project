@@ -1,0 +1,4 @@
+ensemble,images,pixels_sol,pixels_culture,pixels_adventice,part_sol_%,part_culture_%,part_adventice_%,images_avec_sol,images_avec_culture,images_avec_adventice
+train,347,45604350,2179366,1959345,91.68,4.381,3.939,347,223,299
+val,77,10286757,424665,232182,93.998,3.88,2.122,77,33,54
+test,95,11973774,667991,341693,92.223,5.145,2.632,95,69,84

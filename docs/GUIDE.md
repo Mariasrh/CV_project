@@ -1,12 +1,12 @@
 # Suivi des exigences du guide
 
-« Prêt » = le code existe et a été testé sur des données factices ; le résultat dépend du lancement des notebooks.
+« Fait » = le résultat est dans le dépôt. « Prêt » = le code est testé, le résultat dépend du lancement des notebooks.
 
 | Partie du guide | Exigence | Où | État |
 |---|---|---|---|
-| 1. Données | Images brutes + annotations, avant / après augmentation | `scripts/data_figures.py` → `figures/donnees/` | Prêt |
-| | Tableau et barres des classes par ensemble | `scripts/class_stats.py` → `results/class_stats_*/` | Prêt (nombre d'objets annotés : à ajouter) |
-| | Découpage sans fuite, identifiants enregistrés | `scripts/make_splits.py` → `splits/` | Prêt |
+| 1. Données | Images brutes + annotations, avant / après augmentation | `scripts/data_figures.py` → `figures/donnees/` | **Fait** |
+| | Tableau et barres des classes par ensemble | `scripts/class_stats.py` → `results/class_stats_*/` | **Fait** (nombre d'objets annotés : à ajouter) |
+| | Découpage sans fuite, identifiants enregistrés | `scripts/make_splits.py` → `splits/` | **Fait** |
 | 2. Modèles | Schémas et théorie de chaque modèle | Rapport | À rédiger |
 | | Hyperparamètres et leur justification | `configs/`, `results/*/config.yaml` | À rédiger |
 | | Perte et métrique (train / validation), taux d'apprentissage, époque retenue | `figures/*/courbes_*.png` | Prêt |

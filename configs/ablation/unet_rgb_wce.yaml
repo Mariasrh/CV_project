@@ -9,8 +9,8 @@ loss: wce_dice
 augment: true
 workers: 2
 nir_stats:
-- 0.5
-- 0.25
+- 0.185
+- 0.07
 results_dir: results
 dataset: sugarbeets
 data_root: data/sugarbeets

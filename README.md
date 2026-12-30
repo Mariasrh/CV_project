@@ -17,6 +17,7 @@ Le suivi des exigences du guide est dans [`docs/GUIDE.md`](docs/GUIDE.md).
 **Pourquoi les canaux (Rouge, NIR, Rouge) ?** Les images CWFID ne contiennent que le rouge et le proche infrarouge.
 Pour tester **les mêmes poids** sur CWFID, les modèles des étapes 1 et 2 sont entraînés avec ces canaux (configurations `*_rnr`).
 L'ablation de U-Net garde le RGB comme référence.
+Ces images sont aussi **normalisées une par une** (`standardize` dans `src/datasets.py`), car l'exposition diffère beaucoup d'un dataset à l'autre.
 
 ## Organisation du dépôt
 
@@ -71,6 +72,7 @@ Chaque expérience écrit dans `results/<expérience>/seed<graine>/` : `config.y
 
 ## Pièges connus
 
+- **Sugar Beets** : les adventices sont très rares (0,3 % des pixels du train) et surtout présentes le 23 mai ; les 3 journées de test sont fixées à la main dans `make_splits.py` pour couvrir toute la saison.
 - **WeedMap** : dans les masques « iMap », la culture est codée 10000 et non 1 ; `prepare_weedmap.py` lit donc les masques en couleur.
 - **WeedMap → CWFID** : vue de drone (~1 cm par pixel) contre vue rapprochée au sol ; une forte baisse est attendue et doit être discutée.
 - **Lire le mIoU** : un modèle qui prédit « sol » partout obtient déjà environ 0,31 sur CWFID (92,6 % de sol). Toujours donner l'IoU par classe.

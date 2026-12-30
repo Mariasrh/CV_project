@@ -1,8 +1,7 @@
 """Crée le découpage UNIQUE partagé par toute l'équipe (splits/<dataset>.json).
 
-Sugar Beets : découpage PAR JOURNÉE d'enregistrement (la date est lue dans le nom de fichier,
-    ex. 2016-05-23__<nom> -> 2016-05-23), ~70/15/15 en nombre d'images. Les images sans date
-    (dossier CKA_weeds) vont toujours dans le train.
+Sugar Beets : découpage PAR JOURNÉE (date au début du nom : 2016-05-23__<nom>), 3 journées de validation et 3 de test
+    réparties sur la saison ; environ 67 / 16 / 18 % des images. Une journée n'est jamais dans deux ensembles.
 WeedMap : découpage PAR CARTE, comme Sa et al. 2018 : train = 000, 001, 002 ; val = 004 ; test = 003.
 CWFID : fichier officiel train_test_split.yaml ; l'image 28, présente dans train ET test,
     est retirée du test. 15 % du train sert de validation.
@@ -14,32 +13,23 @@ CWFID : fichier officiel train_test_split.yaml ; l'image 28, présente dans trai
 import argparse
 import json
 import random
-import re
-from collections import defaultdict
 from pathlib import Path
 
 import yaml
 
 
-def sugarbeets_split(root: Path, ratios=(0.70, 0.15, 0.15), seed=0) -> dict:
+# Journées choisies pour couvrir tous les stades de croissance (début, milieu, fin de saison) dans chaque ensemble.
+# Le 23 mai, qui contient l'essentiel des pixels d'adventices, reste dans le train.
+SB_VAL = ("2016-04-29", "2016-05-09", "2016-05-18")
+SB_TEST = ("2016-04-27", "2016-05-10", "2016-05-17")
+
+
+def sugarbeets_split(root: Path, val=SB_VAL, test=SB_TEST) -> dict:
     ids = sorted(p.stem for p in (root / "masks").glob("*.png"))
-    by_day = defaultdict(list)
-    for sid in ids:
-        m = re.search(r"(\d{4}-\d{2}-\d{2})", sid)
-        by_day[m.group(1) if m else "unknown"].append(sid)
-    undated = by_day.pop("unknown", [])
-    days = sorted(by_day)
-    random.Random(seed).shuffle(days)
-    total, split, filled = len(ids), {"train": [], "val": [], "test": []}, {"train": 0, "val": 0, "test": 0}
-    split["train"] += undated
-    filled["train"] += len(undated)
-    targets = dict(zip(["train", "val", "test"], ratios))
-    for day in days:  # on remplit l'ensemble le plus en retard sur sa cible, journée entière par journée entière
-        name = min(targets, key=lambda k: filled[k] / total - targets[k])
-        split[name] += by_day[day]
-        filled[name] += len(by_day[day])
-    split["days"] = {k: sorted({re.search(r"(\d{4}-\d{2}-\d{2})", s).group(1) for s in v if re.search(r"\d{4}-\d{2}-\d{2}", s)})
-                     for k, v in split.items() if k in targets}
+    day = lambda s: s.split("__")[0]
+    split = {"train": [i for i in ids if day(i) not in val + test],
+             "val": [i for i in ids if day(i) in val], "test": [i for i in ids if day(i) in test]}
+    split["days"] = {k: sorted({day(i) for i in v}) for k, v in split.items()}
     return split
 
 

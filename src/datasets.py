@@ -22,10 +22,26 @@ from torch.utils.data import Dataset
 
 IMAGENET_MEAN = [0.485, 0.456, 0.406]
 IMAGENET_STD = [0.229, 0.224, 0.225]
+RNR_MEAN, RNR_STD = 0.3, 0.1  # voir standardize()
 
 
 def num_channels(channels: str) -> int:
     return {"rgb": 3, "rgbn": 4, "rnr": 3, "ms": 5}[channels]
+
+
+def standardize(x: np.ndarray) -> np.ndarray:
+    """Normalisation par image et par canal (canaux rnr) : moyenne 0,3 et écart-type 0,1, puis coupure à [0, 1].
+
+    Les trois datasets n'ont ni la même exposition ni le même contraste (NIR : 0,18 ± 0,04 sur Sugar Beets,
+    0,31 ± 0,10 sur CWFID). Ce calcul n'utilise aucune étiquette et aucun réglage sur CWFID.
+    """
+    valid = x.max(axis=2) > 0  # hors zones noires (bord des cartes WeedMap)
+    if not valid.any():
+        return x
+    v = x[valid]
+    out = np.clip(RNR_MEAN + RNR_STD * (x - v.mean(0)) / (v.std(0) + 1e-6), 0, 1).astype(np.float32)
+    out[~valid] = 0
+    return out
 
 
 def _read(path: Path, flags=cv2.IMREAD_UNCHANGED) -> np.ndarray:
@@ -42,7 +58,7 @@ def load_sample(root: Path, dataset: str, sample_id: str, channels: str):
         img = _read(root / "images" / f"{sample_id}.png", cv2.IMREAD_COLOR)[:, :, ::-1]  # -> R, NIR, R
         if channels != "rnr":
             raise ValueError("CWFID ne contient que R et NIR : utiliser channels: rnr")
-        x = img.astype(np.float32) / 255.0
+        x = standardize(img.astype(np.float32) / 255.0)
     else:  # sugarbeets ou weedmap (même arborescence images/rgb, images/nir)
         rgb = _read(root / "images" / "rgb" / f"{sample_id}.png", cv2.IMREAD_COLOR)[:, :, ::-1]
         r, g, b = [rgb[:, :, i].astype(np.float32) / 255.0 for i in range(3)]
@@ -53,7 +69,7 @@ def load_sample(root: Path, dataset: str, sample_id: str, channels: str):
             x = np.stack([r, g, b, band("nir")], -1)
         elif channels == "rnr":
             nir = band("nir")
-            x = np.stack([r, nir, r], -1)
+            x = standardize(np.stack([r, nir, r], -1))
         else:  # ms (WeedMap RedEdge-M)
             x = np.stack([r, g, b, band("nir"), band("re")], -1)
     mask = _read(root / "masks" / f"{sample_id}.png", cv2.IMREAD_GRAYSCALE).astype(np.uint8)
@@ -61,7 +77,8 @@ def load_sample(root: Path, dataset: str, sample_id: str, channels: str):
 
 
 def normalize(x: np.ndarray, channels: str, nir_stats=(0.5, 0.25)) -> np.ndarray:
-    """Moyenne / écart-type ImageNet pour R, G, B ; statistiques du train pour NIR (et RE)."""
+    """Moyenne / écart-type ImageNet pour R, G, B ; statistiques du train pour NIR (et RE).
+    Canaux rnr : déjà normalisés par image dans load_sample, on revient à moyenne 0 et écart-type 1."""
     m_nir, s_nir = nir_stats
     if channels == "ms":
         mean, std = IMAGENET_MEAN + [m_nir, m_nir], IMAGENET_STD + [s_nir, s_nir]
@@ -70,7 +87,7 @@ def normalize(x: np.ndarray, channels: str, nir_stats=(0.5, 0.25)) -> np.ndarray
     elif channels == "rgbn":
         mean, std = IMAGENET_MEAN + [m_nir], IMAGENET_STD + [s_nir]
     else:  # rnr
-        mean, std = [IMAGENET_MEAN[0], m_nir, IMAGENET_MEAN[0]], [IMAGENET_STD[0], s_nir, IMAGENET_STD[0]]
+        mean, std = [RNR_MEAN] * 3, [RNR_STD] * 3
     return (x - np.array(mean, np.float32)) / np.array(std, np.float32)
 
 
