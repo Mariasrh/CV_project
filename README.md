@@ -11,6 +11,9 @@ Segmentation sémantique à 3 classes (0 = sol, 1 = culture, 2 = adventice).
 | **2** | **WeedMap** (drone) | **Entraînement** | U-Net++, DeepLabV3+, SegFormer-B0 | [`2_weedmap.ipynb`](https://colab.research.google.com/github/Mariasrh/CV_project/blob/main/notebooks/2_weedmap.ipynb) |
 | **3** | **CWFID** (carottes, 60 images) | **Test seulement**, sans réentraînement ; puis XAI | tous les modèles des étapes 1 et 2 (XAI : sauf YOLO) | [`3_test_cwfid_xai.ipynb`](https://colab.research.google.com/github/Mariasrh/CV_project/blob/main/notebooks/3_test_cwfid_xai.ipynb) |
 
+Compléments : [`4_kaggle_graines_weedmap.ipynb`](notebooks/4_kaggle_graines_weedmap.ipynb) (Kaggle, 2 GPU : WeedMap, graines 42 et 73, robustesse, analyses)
+et [`5_colab_sans_gpu.ipynb`](notebooks/5_colab_sans_gpu.ipynb) (CWFID, Grad-CAM et analyses à partir des poids sauvegardés). Tous deux appellent `scripts/suite.py`.
+
 Chaque notebook se lance avec « Tout exécuter » sur un GPU, sauvegarde sur Google Drive et reprend après une coupure.
 Le suivi des exigences du guide est dans [`docs/GUIDE.md`](docs/GUIDE.md).
 

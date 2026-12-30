@@ -41,11 +41,14 @@ def main():
     ap.add_argument("--seed", type=int, default=17)
     ap.add_argument("--eval-config", default=None)
     ap.add_argument("--split", default="test")
-    ap.add_argument("--conf", type=float, default=0.25, help="seuil choisi sur la validation")
+    ap.add_argument("--conf", type=float, help="par défaut : seuil choisi sur la validation (seuil.json), sinon 0,25")
     args = ap.parse_args()
     cfg = load_config(args.config)
     ev = {**cfg, **load_config(args.eval_config)} if args.eval_config else cfg
     out = run_dir(cfg, args.seed)
+    if args.conf is None:  # écrit par scripts/seuil_yolo.py, à partir de la validation seulement
+        chosen = out / "seuil.json"
+        args.conf = json.loads(chosen.read_text())["conf"] if chosen.exists() else 0.25
     model = YOLO(str(out / "best.pt"))
     ids = json.loads(Path(ev["split_file"]).read_text())[args.split]
     pred_dir = out / f"predictions_{ev['dataset']}"
@@ -63,13 +66,15 @@ def main():
         cv2.imwrite(str(pred_dir / f"{sid}.png"), sem)
 
     # Temps d'inférence : même protocole que les autres modèles (tuile 512, batch 1, échauffement)
-    tile = np.random.randint(0, 255, (512, 512, 3), np.uint8)
-    for _ in range(20):
-        model.predict(tile, imgsz=512, verbose=False)
-    t = time.perf_counter()
-    for _ in range(100):
-        model.predict(tile, imgsz=512, verbose=False)
-    ms = (time.perf_counter() - t) / 100 * 1000
+    ms = None  # mesuré seulement sur GPU, sinon le temps ne serait pas comparable
+    if torch.cuda.is_available():
+        tile = np.random.randint(0, 255, (512, 512, 3), np.uint8)
+        for _ in range(20):
+            model.predict(tile, imgsz=512, verbose=False)
+        t = time.perf_counter()
+        for _ in range(100):
+            model.predict(tile, imgsz=512, verbose=False)
+        ms = (time.perf_counter() - t) / 100 * 1000
 
     res = cm.scores()
     res.update({"dataset": ev["dataset"], "split": args.split, "seed": args.seed,

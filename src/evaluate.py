@@ -76,7 +76,8 @@ def main():
     res = cm.scores()
     res.update({
         "dataset": ev["dataset"], "split": args.split, "seed": args.seed, "params": count_params(model),
-        "inference_ms_per_tile": time_inference(model, in_ch, device, cfg["tile"]),
+        # mesuré seulement sur GPU : un temps CPU ne serait pas comparable aux autres modèles
+        "inference_ms_per_tile": time_inference(model, in_ch, device, cfg["tile"]) if device.type == "cuda" else None,
         "peak_gpu_mem_MB": torch.cuda.max_memory_allocated() / 2**20 if device.type == "cuda" else None,
     })
     (out / f"metrics_{ev['dataset']}.json").write_text(json.dumps(res, indent=2, ensure_ascii=False))
