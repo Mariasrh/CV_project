@@ -37,6 +37,22 @@ Ces images sont aussi **normalisées une par une** (`standardize` dans `src/data
 Sur CWFID, les modèles séparent encore les plantes du sol (IoU plante de 0,76 à 0,84) mais ne reconnaissent pas la carotte comme une culture.
 Détail : `figures/bilan/`.
 
+**Tous les scores (Dice, IoU, précision, rappel, matrices de confusion, entraînements) : [`results/RESULTATS.md`](results/RESULTATS.md).**
+
+## Tester le projet (membres du groupe)
+
+Le plus simple : ouvrir [`6_tester_le_projet.ipynb`](https://colab.research.google.com/github/Mariasrh/CV_project/blob/main/notebooks/6_tester_le_projet.ipynb) dans Colab et l'exécuter.
+
+```bash
+pip install -r requirements.txt
+python scripts/verifier.py                    # recalcule tous les scores publiés, sans GPU ni poids
+python scripts/tester.py --poids <dossier>    # teste les modèles sur CWFID, avec les poids (best.pt)
+```
+
+Dans `results/<expérience>/seed<graine>/` : réglages (`config.yaml`), historique de l'entraînement (`history.csv`), scores (`metrics_*.json`)
+et matrices de confusion (`confusion_*.csv`, lignes = classes réelles, colonnes = prédictions).
+Les données et les poids ne sont pas dans le dépôt, car ils sont trop lourds : les données se téléchargent avec les commandes plus bas.
+
 ## Organisation du dépôt
 
 ```

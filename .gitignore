@@ -234,3 +234,4 @@ wandb/
 .DS_Store
 results/**/predictions_*/
 results/**/yolo_test/
+test_membres/
