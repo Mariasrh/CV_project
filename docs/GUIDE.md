@@ -12,7 +12,7 @@
 | | Hyperparamètres et leur justification | `configs/`, `results/*/config.yaml` | **Fait** |
 | | Perte et métrique (train / validation), taux d'apprentissage, époque retenue | `figures/*/courbes_*.png` | **Fait** |
 | | 3 graines, scores individuels, moyenne ± écart-type | `per_seed.csv`, `summary.csv` | **Fait** : `scripts/bilan_graines.py` → `figures/bilan/` |
-| 3. XAI | Grad-CAM + métriques (localisation, fidélité) | `scripts/xai.py` → `figures/xai/` | **Fait** sur Sugar Beets, graine 17 (hors YOLO) ; WeedMap en cours |
+| 3. XAI | Grad-CAM + métriques (localisation, fidélité) | `scripts/xai.py` → `figures/xai/` | **Fait** sur Sugar Beets et WeedMap, graine 17 (hors YOLO) |
 | 4. Évaluation | IoU, Dice, précision, rappel, F1, temps, mémoire | `metrics_*.json`, `summary.csv` | **Fait** |
 | | Matrices de confusion, IoU par classe, faux positifs / négatifs, bons et mauvais cas | `scripts/make_figures.py` | **Fait** |
 | | **Généralisation A → B sans réentraînement** | `scripts/generalisation.py` → `figures/generalisation/` | **Fait** |
